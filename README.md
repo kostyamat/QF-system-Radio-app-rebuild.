@@ -1,67 +1,173 @@
-# QF System FM Radio Rebuild
-
-Цей проект є відновленим та адаптованим для розробки декомпілятом системного Android-додатка FM Radio (FM Радіо) для автомобільних магнітол на платформі QF (архітектурно тотожній Topway та FYT) під управлінням Android 10 (API 29).
-
----
-
-## 📌 Ціль проекту
-
-Мета проекту — створити стабільну та модифіковану версію системного додатка FM-радіо з можливістю встановлення як звичайного користувацького APK (без вимог Root-доступу, без підпису системним сертифікатом платформи та без відключення перевірки підписів Android).
+<p align="center">
+  <a href="https://www.paypal.com/paypalme/kostyamat">
+    <img src="https://thumbs.dreamstime.com/b/cute-kawaii-coffee-mug-character-smiling-steam-isolated-white-adorable-cartoon-happy-face-decorative-lace-pattern-401912575.jpg" alt="Buy me a coffee" width="200"/>
+    <br>
+    <strong>If you found my work helpful, buy me a coffee! It keeps me motivated ☕</strong>
+  </a>
+</p>
 
 ---
 
-## 🛠️ Архітектура проекту
-
-Проект розділений на два основні модулі:
-1. **`app`** — основний модуль додатка FM-радіо.
-2. **`framework-stubs`** — модуль-заглушка з прихованими (hidden/restricted) системними API Android та специфічним автомобільним SDK виробника (`android.qf.*`). Цей модуль підключається через `compileOnly`, що дозволяє проекту успішно комбілюватися, а під час виконання на пристрої використовувати справжні системні сервіси.
+<p align="center">
+  <a href="#english">English</a> | <a href="#українська">Українська</a>
+</p>
 
 ---
 
-## ⚙️ Очищення та відновлення коду (Версія Alfa)
+# <a name="english"></a> English
 
-У ході первинного відновлення декомпіляту було вирішено наступні критичні проблеми:
-1. **Реструктуризація пакетів**: Виправлено некоректні префікси пакетів `p002qf` на оригінальні `com.qf`.
-2. **Виправлення ресурсів R**: Видалено захардкоджені класи `C0232R.java`, а всі посилання на ресурси переведено на стандартний генеруємий клас `com.android.fmradio.ext.R`.
-3. **Реконструкція пропущених JADX методів**: Повністю відновлено код з байткоду для методів:
-   * `FmMainActivity.initViewScale()` — розрахунок масштабу інтерфейсу для різних екранів та роздільної здатності.
-   * `FmService.setVolume(int)` — перерахунок рівнів гучності з урахуванням системних властивостей.
-   * `FmStation.isStationExist(Context, int)` — перевірка наявності радіостанції в базі даних.
+## Project Overview
+
+This repository contains the reconstructed, buildable source code of the system **FM Radio application** decompiled from a QF-based car head unit (architecturally similar to Topway and FYT platforms) running Android 10 (API 29). 
+
+The source code has been thoroughly cleaned, restored, and packaged with a stub module for hidden system APIs, making it fully ready for custom modifications and compilation.
 
 ---
 
-## ⚠️ Апаратні особливості заліза (Topway/FYT/QF)
+## 🛠️ Project Structure
 
-Звуковий тракт радіо в китайських магнітолах реалізований за аналоговою схемою:
-1. **Звук в обхід Android**: FM-чип підключений безпосередньо до аналогового входу зовнішнього DSP-процесора (наприклад, Rohm BU32107). Android-процесор не отримує цифровий аудіопотік радіо.
-2. **Мікшування звуку**: Змішування звуку радіо із системними сповіщеннями та навігацією відбувається апаратно всередині DSP. Керування гучністю та Mute реалізовано через відправку команд по шині I2C від мікроконтролера MCU.
-3. **SELinux**: На пристроях QF режим SELinux встановлено в `Permissive` за замовчуванням. Це дозволяє будь-якому додатку (навіть без системного UID) спілкуватися з системною службою `mcu_service`.
-
----
-
-## 🚀 Напрямки подальшої розробки (Roadmap)
-
-Для запуску додатка як стороннього користувацького APK без Root необхідно:
-1. **Перейменування пакета**: Змінити `applicationId` у `app/build.gradle` (наприклад, на `com.qf.fmradio.kostyamat`), щоб уникнути конфлікту імен із встановленим системним оригіналом.
-2. **Локальні налаштування**: Замінити виклики запису системних властивостей (`SystemProperties.set(...)`) на збереження в локальний `SharedPreferences` або базу даних.
-3. **Служба доступності (AccessibilityService)**: Реалізувати фонову службу для відстеження активного вікна (наприклад, запуск Spotify або Google Maps), щоб через `McuManager` приглушувати або вимикати звук радіо при появі стороннього аудіофокусу.
+The project is split into two modules:
+1. **`app`**: The main FM Radio application.
+2. **`framework-stubs`**: A module containing stub definitions of restricted system APIs and custom vendor SDK classes (`android.qf.*`). It is linked with `compileOnly` dependency, allowing the app to compile while delegating calls to the actual system framework present on the head unit at runtime.
 
 ---
 
-## 💻 Збирання проекту
+## 🔌 Custom Car APIs & SDKs
 
-Збирання здійснюється за допомогою стандартного Gradle Wrapper:
+The application relies on several proprietary system services and frameworks of the car head unit:
+
+### 1. MCU Manager (`android.qf.mcu`)
+Handles low-level communication with the car's MCU (Microcontroller Unit) which controls the physical tuner chip, volume knobs, and the hardware DSP.
+* **`McuManager`**:
+  * `RPC_SendMcuMsgData(byte type, byte[] data, int length)`: Sends raw bytes to the MCU.
+  * `RPC_RequestMcuInfoChangedListener(McuListener listener)`: Registers a callback to receive MCU state updates.
+* **`McuListener`**:
+  * `onMcuInfoChanged(byte[] data)`: Callback triggered on MCU UART state changes (such as frequency changes, system keys, etc.).
+
+### 2. QF System API (`android.qf.os.QFApi`)
+Provides platform queries and hardware layout information:
+* `isShuPing()` / `isYaoTouJi()`: Identifies screen layout configuration (portrait/rotatable screens).
+* `showNaviBar()` / `getNavigationBarHeight()` / `getStatusBarHeight()`: Screen dimension layout checks.
+* `getProjectType()` / `getCustomPlatform()`: Project and platform identifiers.
+
+### 3. Utility Event Manager (`android.qf.util.UtilEventManager`)
+Registers listeners for system key events (steering wheel controls, panel buttons):
+* `RPC_KeyEventChangedListener(UtilEventListener listener)`: Subscribes to steering wheel key changes.
+
+### 4. Broadcom FM Receiver SDK (`com.broadcom.fm.fmreceiver`)
+Legacy AIDL interfaces for direct Broadcom FM receiver chip operations (used in earlier hardware platforms).
+
+---
+
+## ⚡ Hardware Architecture & Audio Routing
+
+Developers working on this project must keep in mind the specific automotive hardware design of these head units:
+* **Analog Audio Path**: The FM Tuner chip output is routed via analog paths directly to the input of an external hardware DSP (such as Rohm BU32107). The audio **never** enters the Android AudioFlinger mix.
+* **Hardware Mixing & Ducking**: Mixing the radio sound with Android system audio (like navigation voices or notifications) is managed directly by the DSP chip via MCU instructions.
+* **SELinux & Permissions**: Because these head units commonly run with SELinux in `Permissive` mode, regular user applications can query `mcu_service` binder and send commands without needing root privileges.
+
+---
+
+## 🔧 Decompilation Repairs
+
+The original decompile had severe structural issues that have been completely resolved in this repository:
+1. **Package Refactoring**: Corrected wrong `p002qf` prefix names generated by JADX back to the proper `com.qf` package scheme.
+2. **Static Resource Cleanup**: Removed the hardcoded `C0232R.java` IDs and updated the code to use the standard generated class resources (`com.android.fmradio.ext.R`).
+3. **Reconstructed Skipped Methods**: Fully restored skipped/broken methods from decompiled Smali bytecode representation:
+   * `FmMainActivity.initViewScale()`: Screen layout scaling logic.
+   * `FmService.setVolume(int)`: Sound levels logic.
+   * `FmStation.isStationExist(Context, int)`: Database checks.
+
+---
+
+## 💻 Building the Project
+
+Ensure you have a JDK installed (compatible with Android Gradle plugin). Build the project from the root folder:
 
 ```bash
-# Очищення
+# Clean project
 ./gradlew clean
 
-# Компіляція та збирання налагоджувального APK
+# Build debug APK
 ./gradlew assembleDebug
 ```
 
 ---
 
-## 📄 Ліцензія
+# <a name="українська"></a> Українська
 
-Проект розповсюджується під ліцензією [MIT](LICENSE).
+## Опис проекту
+
+Цей репозиторій містить відновлений та готовий до збірки вихідний код системного додатка **FM Radio (FM Радіо)**, декомпільованого з автомобільної магнітоли на платформі QF (архітектурно тотожної платформам Topway та FYT) під управлінням Android 10 (API 29).
+
+Код був повністю очищений, виправлений і укомплектований модулем-заглушкою для прихованих системних API, що робить його повністю готовим для розробки та модифікацій.
+
+---
+
+## 🛠️ Структура проекту
+
+Проект розділений на два модулі:
+1. **`app`** — основний модуль додатка FM-радіо.
+2. **`framework-stubs`** — модуль-заглушка з прихованими системними API та автомобільними SDK (`android.qf.*`). Підключений через залежність `compileOnly`, що дає змогу додатку компілюватися та посилатися на реальні системні сервіси безпосередньо в системі пристрою під час виконання.
+
+---
+
+## 🔌 Автомобільні API та SDK
+
+Додаток взаємодіє з декількома кастомними системними сервісами магнітоли:
+
+### 1. MCU Manager (`android.qf.mcu`)
+Забезпечує низькорівневий зв'язок із мікроконтролером (MCU) магнітоли, який керує фізичним тюнером, гучністю та аудіопроцесором (DSP).
+* **`McuManager`**:
+  * `RPC_SendMcuMsgData(byte type, byte[] data, int length)`: Відправляє сирі байтові команди в MCU.
+  * `RPC_RequestMcuInfoChangedListener(McuListener listener)`: Реєструє слухача оновлень від MCU.
+* **`McuListener`**:
+  * `onMcuInfoChanged(byte[] data)`: Передає відповіді від MCU по UART (зміна частоти, кнопок керування тощо).
+
+### 2. QF System API (`android.qf.os.QFApi`)
+Клас для перевірки параметрів екрана та конфігурації:
+* `isShuPing()` / `isYaoTouJi()`: Визначає конфігурацію екрана (вертикальний або рухомий екран).
+* `showNaviBar()` / `getNavigationBarHeight()` / `getStatusBarHeight()`: Визначення висоти елементів інтерфейсу.
+* `getProjectType()` / `getCustomPlatform()`: Тип і платформа проекту.
+
+### 3. Utility Event Manager (`android.qf.util.UtilEventManager`)
+Реєструє перехоплювачі натискань системних клавіш (кнопок керма, передньої панелі):
+* `RPC_KeyEventChangedListener(UtilEventListener listener)`: Підписка на оновлення кнопок.
+
+### 4. Broadcom FM Receiver SDK (`com.broadcom.fm.fmreceiver`)
+Legacy-інтерфейси AIDL для взаємодії з FM-чипом Broadcom, що використовувалися на попередніх версіях заліза.
+
+---
+
+## ⚡ Апаратна архітектура та роутинг звуку
+
+При розробці важливо враховувати специфічну архітектуру автомобільних магнітол:
+* **Аналоговий тракт звуку**: Аудіовихід FM-чипа підключений аналоговими доріжками безпосередньо до входу зовнішнього DSP-процесора (наприклад, Rohm BU32107). Звук радіо **не потрапляє** у цифровий мікшер Android AudioFlinger.
+* **Апаратне приглушення (Ducking)**: Змішування звуку радіо із системними сповіщеннями (навігація, попередження) виконується апаратно в DSP через команди MCU.
+* **SELinux**: Оскільки ці магнітоли зазвичай працюють з SELinux в режимі `Permissive`, звичайні користувацькі програми мають можливість вільно викликати `mcu_service` через Binder без потреби в Root-правах.
+
+---
+
+## 🔧 Виправлення декомпіляції
+
+У вихідному коді було повністю виправлено помилки автоматичного декомпілятора:
+1. **Реструктуризація пакетів**: Виправлено помилковий префікс `p002qf` на оригінальний `com.qf`.
+2. **Видалення хардкоду ресурсів**: Видалено класи `C0232R.java`, а всі посилання на ресурси переведено на стандартний генеруємий клас `com.android.fmradio.ext.R`.
+3. **Реконструкція пропущених методів**: Повністю відновлено код з байткоду для методів:
+   * `FmMainActivity.initViewScale()` — логіка масштабування інтерфейсу.
+   * `FmService.setVolume(int)` — логіка розрахунку та передачі гучності.
+   * `FmStation.isStationExist(Context, int)` — перевірка наявності станції в БД.
+
+---
+
+## 💻 Збирання проекту
+
+Збирання виконується за допомогою Gradle Wrapper:
+
+```bash
+# Очищення проекту
+./gradlew clean
+
+# Збирання налагоджувального APK
+./gradlew assembleDebug
+```
