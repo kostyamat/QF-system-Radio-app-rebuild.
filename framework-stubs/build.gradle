@@ -1,0 +1,11 @@
+plugins {
+    id 'com.android.library'
+}
+
+android {
+    namespace 'android.qf'
+    compileSdk 29
+    defaultConfig {
+        minSdk 23
+    }
+}

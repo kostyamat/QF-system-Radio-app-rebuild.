@@ -1,0 +1,3 @@
+rootProject.name = 'qf_fmradio'
+
+include ':app', ':framework-stubs'

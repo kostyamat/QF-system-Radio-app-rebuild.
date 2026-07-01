@@ -1,0 +1,24 @@
+# Build outputs and gradle files
+.gradle/
+build/
+app/build/
+framework-stubs/build/
+local.properties
+
+# IDE specific files
+.idea/workspace.xml
+.idea/gradle.xml
+.idea/misc.xml
+.idea/modules/
+.idea/modules.xml
+.idea/navEditor.xml
+.idea/assetWizardSettings.xml
+*.iml
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Agent configurations
+.agents/
+

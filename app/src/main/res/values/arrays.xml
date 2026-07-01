@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <array name="colors">
+        <item>orange</item>
+        <item>green</item>
+        <item>purple</item>
+    </array>
+    <array name="presetstationfreq">
+    </array>
+    <array name="presetstationname">
+    </array>
+</resources>

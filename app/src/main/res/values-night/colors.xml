@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="app_bg_color">#0f0f13</color>
+    <color name="btn_normal_center_color">#4067696d</color>
+    <color name="btn_normal_color">#3e3f42</color>
+    <color name="btn_press_center_color">#a61985ff</color>
+    <color name="btn_press_start_color">#401985ff</color>
+    <color name="channel_prompt_center_text_color">#b5b9c5</color>
+    <color name="channel_prompt_text_color">#909aa5</color>
+    <color name="dark_gray">#a0a0a0</color>
+    <color name="fragment_all_station_info_list_item_press_color">#33ffffff</color>
+    <color name="light_gray">#dfdfdf</color>
+    <color name="op_btn_normal_center_color">#403e3f42</color>
+    <color name="op_btn_normal_color">#3e3f42</color>
+    <color name="preset_item_index_bg_color">#26f9f6f4</color>
+    <color name="preset_item_text_color">#969ba8</color>
+    <color name="pty_item_normal_color">#3e3f42</color>
+    <color name="rds_background_tint_color">#00000000</color>
+    <color name="rds_btn_bg_color">#00000000</color>
+    <color name="rds_rt_text_color">#90939b</color>
+    <color name="rds_rt_text_selector_color">#dcdcdc</color>
+    <color name="slider_background_tint_color">#00000000</color>
+    <color name="slider_scale_line_color">#ffffff</color>
+</resources>
